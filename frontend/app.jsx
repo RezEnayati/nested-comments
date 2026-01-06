@@ -1,20 +1,18 @@
 const API_URL = 'http://127.0.0.1:8000/api/comments/';
+const API_URL_SORT = 'http://127.0.0.1:8000/api/sortMode/1/';
 
 function App() {
     //States
     const [comments, setComments] = React.useState([]);
-
     const [showAddForm, setShowAddForm] = React.useState(false);
-
     const [newText, setNewText] = React.useState('');
-
     const [editingId, setEditingId] = React.useState(null);
-
     const [editText, setEditText] = React.useState('');
+    const [sortMode, setSortMode] = React.useState('');
 
     //fetch comments from API 
     function fetchComments() {
-        fetch(API_URL)
+        fetch(API_URL + '?ordering=' + sortMode)
             .then(function(res) {
                 return res.json();
             })
@@ -23,11 +21,12 @@ function App() {
             });
     }
 
-    //Load the comments on startup
-    React.useEffect(function() {
-        fetchComments();
-    }, []);
-
+    function fetchSortMode(){
+        fetch(API_URL_SORT)
+            .then(res => res.json())
+            .then(data => setSortMode(data.mode))
+    }
+    
     //Create new comment with admin name 
     function handleAdd() {
         fetch(API_URL, {
@@ -85,6 +84,31 @@ function App() {
         setEditText('');
     }
 
+    function updateSortMode(mode){
+        fetch(API_URL_SORT, {
+            method: 'PATCH',
+            headers: {'content-type':'application/json'},
+            body: JSON.stringify({
+                mode: mode
+            })
+        })
+    }
+
+    function handleSortMode(mode){
+        updateSortMode(mode);
+        setSortMode(mode);
+    }
+
+    React.useEffect(function(){
+        fetchComments();
+    }, [sortMode]);
+
+
+    //Load the comments on startup
+    React.useEffect(function() {
+        fetchSortMode();
+    }, []);
+
     return (
         <div>
             <h1>Comments</h1>
@@ -92,6 +116,15 @@ function App() {
             <button className="add-btn" onClick={function() { setShowAddForm(!showAddForm); }}>
                 {showAddForm ? 'Cancel' : 'Add Comment'}
             </button>
+
+            <select value={sortMode} onChange={(e)=>{handleSortMode(e.target.value)}}>
+                <option value="-likes"> Most Likes</option>
+                <option value="date"> Oldest</option>
+                <option value="-date"> Newsest</option>
+                <option value="id"> Id</option>
+            </select>
+
+            <strong>Sort Mode: {sortMode}</strong>
 
             {showAddForm && (
                 <div className="comment">

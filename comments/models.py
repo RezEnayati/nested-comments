@@ -12,3 +12,6 @@ class Comment(models.Model):
     likes = models.IntegerField(default=0)
     image = models.URLField(blank=True, default='')
 
+class SortMode(models.Model):
+    mode = models.CharField(max_length=50)
+
