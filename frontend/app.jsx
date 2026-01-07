@@ -102,75 +102,47 @@ function App() {
     React.useEffect(function(){
         fetchComments();
     }, [sortMode]);
-
-
+    
     //Load the comments on startup
     React.useEffect(function() {
         fetchSortMode();
     }, []);
 
+    // find the parent comments 
+    var topLevel = comments.filter((c) => c.parent === 0);
+
+    function renderComment(comment, depth){
+        var childern = comments.filter(function(c){
+            return c.parent === comment.commentId
+        });
+
+        return (
+            <div key={comment.id} style={{marginLeft: depth * 30 + 'px'}}>
+            <div className="comment">
+                <strong>{comment.author}</strong>
+                <p>{comment.text}</p>
+                <span> 👍 {comment.likes}</span>
+                {comment.image && <img src={comment.image} style={{maxWidth: '100px'}} />}
+            </div>
+            {childern.map(function(child){
+                return renderComment(child, depth + 1)
+            })}
+            </div>
+        )
+    }
+    
+
     return (
         <div>
-            <h1>Comments</h1>
-            
-            <button className="add-btn" onClick={function() { setShowAddForm(!showAddForm); }}>
-                {showAddForm ? 'Cancel' : 'Add Comment'}
-            </button>
-
-            <select value={sortMode} onChange={(e)=>{handleSortMode(e.target.value)}}>
-                <option value="-likes"> Most Likes</option>
-                <option value="date"> Oldest</option>
-                <option value="-date"> Newsest</option>
-                <option value="id"> Id</option>
+            <h1>Comments ({comments.length})</h1>
+            <select value={sortMode} onChange={(e) => handleSortMode(e.target.value)}>
+                <option value="-likes">Most Likes</option>
+                <option value="-date">Newest</option>
+                <option value="date">Oldest</option>
             </select>
 
-            <strong>Sort Mode: {sortMode}</strong>
-
-            {showAddForm && (
-                <div className="comment">
-                    <textarea
-                        placeholder="Write a comment..."
-                        value={newText}
-                        onChange={function(e) { setNewText(e.target.value); }}
-                    />
-                    <button className="save-btn" onClick={handleAdd}>Submit</button>
-                </div>
-            )}
-
-            {comments.map(function(comment) {
-                return (
-                    <div key={comment.id} className="comment">
-                        <div className="comment-header">
-                            <span className="author">{comment.author}</span>
-                            <span className="date">{new Date(comment.date).toLocaleDateString()}</span>
-                        </div>
-                        
-                        {editingId === comment.id ? (
-                            <div>
-                                <textarea
-                                    value={editText}
-                                    onChange={function(e) { setEditText(e.target.value); }}
-                                />
-                                <div className="buttons">
-                                    <button className="save-btn" onClick={function() { handleEdit(comment.id); }}>Save</button>
-                                    <button className="cancel-btn" onClick={cancelEdit}>Cancel</button>
-                                </div>
-                            </div>
-                        ) : (
-                            <div>
-                                <p className="text">{comment.text}</p>
-                                <span className="likes">👍 {comment.likes}</span>
-                                {comment.image && (
-                                    <img src={comment.image} alt="" className="comment-image" />
-                                )}
-                                <div className="buttons">
-                                    <button className="edit-btn" onClick={function() { startEdit(comment); }}>Edit</button>
-                                    <button className="delete-btn" onClick={function() { handleDelete(comment.id); }}>Delete</button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                );
+            {topLevel.map(function(comment) {
+                return renderComment(comment, 0);
             })}
         </div>
     );
